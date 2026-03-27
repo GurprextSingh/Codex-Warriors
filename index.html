@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Windows Desktop</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --taskbar-h: 40px;
+    --win-blue: #0078d7;
+    --shadow: 0 8px 32px rgba(0,0,0,0.55);
+    --radius: 6px;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    width: 100vw; height: 100vh; overflow: hidden;
+    position: relative; user-select: none;
+  }
+  .wallpaper {
+    width: 100vw;
+    height: 100vh;
+    
+
+    
+    background-image: url('image.png');
+  }
+  .desktop {
+    position: absolute; inset: 0 0 var(--taskbar-h) 0; z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 80px);
+    grid-auto-rows: 90px;
+    align-content: start; gap: 6px; padding: 20px 12px;
+  }
+  .icon {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; width: 80px; height: 86px; border-radius: var(--radius);
+    cursor: pointer; padding: 6px 4px; transition: background 0.15s;
+  }
+  .icon:hover { background: rgba(255,255,255,0.12); }
+  .icon:active { background: rgba(255,255,255,0.22); }
+  .icon.selected { background: rgba(0,120,215,0.35); outline: 1px solid rgba(0,120,215,0.7); }
+  .icon-img { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+  .icon-label { font-size: 11.5px; color: #fff; text-align: center; line-height: 1.2; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+
+  /* WINDOWS */
+  .win-container {
+    position: absolute; z-index: 10; min-width: 300px; min-height: 180px;
+    border-radius: 8px; box-shadow: var(--shadow); overflow: hidden;
+    display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,0.15);
+    animation: winOpen 0.18s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes winOpen { from{transform:scale(0.92);opacity:0} to{transform:scale(1);opacity:1} }
+  .win-titlebar {
+    height: 30px; display: flex; align-items: center;
+    padding: 0 8px; gap: 6px; flex-shrink: 0; cursor: move;
+    background: #1f3a5f; border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .win-title-text { flex: 1; font-size: 12px; color: #ddd; }
+  .win-btns { display: flex; gap: 1px; margin-left: auto; }
+  .win-btn {
+    width: 26px; height: 20px; border: none; background: transparent;
+    color: #ccc; font-size: 13px; cursor: pointer; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center; transition: background 0.1s;
+  }
+  .win-btn:hover { background: rgba(255,255,255,0.15); }
+  .win-btn.close:hover { background: #e81123; color: #fff; }
+  .win-body { flex: 1; overflow: auto; background: #fff; color: #222; font-size: 13px; display: flex; flex-direction: column; }
+
+  /* NOTEPAD */
+  .notepad-menu {
+    background: #f3f3f3; border-bottom: 1px solid #ddd;
+    padding: 2px 6px; display: flex; gap: 2px; flex-shrink: 0;
+  }
+  .notepad-menu button { background:none;border:none;padding:2px 8px;font-size:12px;cursor:pointer;border-radius:3px;color:#333; }
+  .notepad-menu button:hover { background:#ddd; }
+  .notepad-textarea { flex:1;border:none;outline:none;resize:none;padding:8px;font-family:'Courier New',monospace;font-size:13px;background:#fff;color:#111;line-height:1.5; }
+
+  /* CALCULATOR */
+  .calc-body { background:#1e1e1e;display:flex;flex-direction:column;padding:10px;gap:6px;height:100%; }
+  .calc-display { background:#2d2d2d;color:#fff;text-align:right;padding:8px 12px;border-radius:4px;font-size:22px;min-height:44px;display:flex;align-items:center;justify-content:flex-end; }
+  .calc-display .small { font-size:12px;color:#888;margin-right:6px; }
+  .calc-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:5px; }
+  .calc-btn { padding:10px 0;border:none;border-radius:4px;font-size:14px;cursor:pointer;font-family:inherit;transition:filter 0.1s,transform 0.08s;color:#fff; }
+  .calc-btn:active { transform:scale(0.95);filter:brightness(0.85); }
+  .calc-btn.num{background:#3a3a3a}.calc-btn.op{background:#505050}.calc-btn.eq{background:#0078d7}.calc-btn.clr{background:#555}
+  .calc-btn.span2{grid-column:span 2}
+
+  /* FILE MANAGER */
+  .fm-addr { background:#f0f0f0;border-bottom:1px solid #ddd;padding:4px 8px;display:flex;align-items:center;gap:6px;font-size:12px;flex-shrink:0; }
+  .fm-addr-bar { flex:1;border:1px solid #bbb;border-radius:3px;padding:2px 6px;font-size:12px;background:#fff;outline:none; }
+  .fm-toolbar { display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid #ddd;background:#f8f8f8;flex-shrink:0; }
+  .fm-toolbar button { background:none;border:1px solid transparent;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;color:#333; }
+  .fm-toolbar button:hover { background:#e0e0e0;border-color:#ccc; }
+  .fm-content { display:flex;flex:1;overflow:hidden; }
+  .fm-sidebar { width:130px;background:#f5f5f5;border-right:1px solid #ddd;padding:8px 0;font-size:11.5px;overflow-y:auto;flex-shrink:0; }
+  .fm-sidebar-item { padding:4px 10px;cursor:pointer;display:flex;align-items:center;gap:5px;color:#333; }
+  .fm-sidebar-item:hover{background:#e8f0fe}.fm-sidebar-item.active{background:#cce4ff;font-weight:600}
+  .fm-files { flex:1;padding:8px;display:flex;flex-wrap:wrap;align-content:start;gap:6px;overflow-y:auto; }
+  .fm-file { width:70px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:4px;cursor:pointer;font-size:10.5px;text-align:center;color:#222; }
+  .fm-file:hover{background:#e4f0ff}.fm-file:active{background:#b8d9ff}
+
+  /* RECYCLE BIN */
+  .rb-toolbar { background:#f0f0f0;border-bottom:1px solid #ddd;padding:4px 8px;display:flex;gap:8px;font-size:12px;align-items:center;flex-shrink:0; }
+  .rb-toolbar button { background:none;border:1px solid transparent;padding:2px 8px;font-size:11px;cursor:pointer;border-radius:3px;color:#333; }
+  .rb-toolbar button:hover{background:#ddd}
+  .rb-list{padding:12px;flex:1;overflow-y:auto}
+  .rb-header { display:grid;grid-template-columns:1fr 120px 80px;font-size:11px;font-weight:600;color:#666;border-bottom:1px solid #ddd;padding:4px 0;margin-bottom:6px; }
+  .rb-item { display:grid;grid-template-columns:1fr 120px 80px;font-size:12px;padding:5px 0;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:center; }
+  .rb-item:hover{background:#e8f0fe}
+  .rb-item-name{display:flex;align-items:center;gap:5px}
+  .rb-empty-msg{text-align:center;padding:30px;color:#999;font-size:13px}
+
+  /* SETTINGS */
+  .settings-body{background:#f3f3f3;display:flex;height:100%}
+  .settings-nav{width:160px;background:#e8e8e8;border-right:1px solid #ddd;padding:8px 0;flex-shrink:0}
+  .settings-nav-item{padding:8px 14px;font-size:12px;cursor:pointer;color:#333;display:flex;align-items:center;gap:6px}
+  .settings-nav-item:hover{background:#d8d8d8}.settings-nav-item.active{background:#cce4ff;font-weight:600}
+  .settings-content{flex:1;padding:16px;overflow-y:auto}
+  .settings-title{font-size:18px;font-weight:600;margin-bottom:14px;color:#1a1a1a}
+  .settings-section{background:#fff;border-radius:6px;padding:12px 14px;margin-bottom:10px;font-size:12.5px}
+  .settings-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0f0}
+  .settings-row:last-child{border-bottom:none}
+  .toggle{width:36px;height:20px;background:#ccc;border-radius:10px;position:relative;cursor:pointer;transition:background 0.2s}
+  .toggle.on{background:#0078d7}
+  .toggle::after{content:'';position:absolute;width:16px;height:16px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left 0.2s;box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+  .toggle.on::after{left:18px}
+
+  /* TASKBAR */
+  .taskbar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: var(--taskbar-h);
+    background: rgba(15,30,55,0.95); backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255,255,255,0.1); z-index: 100;
+    display: flex; align-items: center; padding: 0 4px; gap: 2px;
+  }
+  .start-btn { width:36px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;transition:background 0.15s;flex-shrink:0; }
+  .start-btn:hover{background:rgba(255,255,255,0.12)}.start-btn.active{background:rgba(255,255,255,0.2)}
+  .taskbar-apps{display:flex;align-items:center;gap:2px}
+  .taskbar-btn {
+    height:32px;padding:0 10px;display:flex;align-items:center;gap:6px;border-radius:4px;
+    cursor:pointer;color:#ccc;font-size:11.5px;transition:background 0.15s;position:relative;white-space:nowrap;
+  }
+  .taskbar-btn:hover{background:rgba(255,255,255,0.1);color:#fff}
+  .taskbar-btn.active{background:rgba(255,255,255,0.14);color:#fff}
+  .taskbar-btn.active::after{content:'';position:absolute;bottom:-1px;left:30%;right:30%;height:2px;background:#0078d7;border-radius:1px}
+  .taskbar-clock{margin-left:auto;padding:0 8px;color:#ccc;font-size:11px;text-align:right;line-height:1.4;flex-shrink:0}
+
+  /* START MENU */
+  .start-menu {
+    position:absolute;bottom:var(--taskbar-h);left:0;width:220px;
+    background:rgba(20,35,60,0.97);backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.1);border-radius:6px 6px 0 0;
+    box-shadow:var(--shadow);z-index:200;display:none;flex-direction:column;overflow:hidden;
+  }
+  .start-menu.open{display:flex;animation:menuOpen 0.15s ease-out}
+  @keyframes menuOpen{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .start-menu-header{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,0.08)}
+  .start-menu-header .user{font-size:13px;font-weight:600;color:#fff}
+  .start-menu-header .sub{font-size:10.5px;color:#8899aa}
+  .start-menu-items{padding:6px 0;flex:1}
+  .start-item{display:flex;align-items:center;gap:10px;padding:7px 16px;cursor:pointer;color:#ddd;font-size:12.5px;transition:background 0.12s}
+  .start-item:hover{background:rgba(255,255,255,0.09);color:#fff}
+  .start-menu-footer{border-top:1px solid rgba(255,255,255,0.08);padding:6px 0}
+
+  /* CONTEXT MENU */
+  .ctx-menu{position:fixed;background:rgba(25,40,65,0.98);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.1);border-radius:5px;box-shadow:0 4px 20px rgba(0,0,0,0.6);z-index:500;min-width:160px;padding:4px 0;display:none}
+  .ctx-menu.open{display:block}
+  .ctx-item{padding:6px 14px;font-size:12px;color:#ddd;cursor:pointer}
+  .ctx-item:hover{background:rgba(255,255,255,0.1);color:#fff}
+  .ctx-sep{border-top:1px solid rgba(255,255,255,0.08);margin:3px 0}
+  .minimized{display:none!important}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(100,100,100,0.5);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wallpaper"></div>
+
+<!-- DESKTOP ICONS -->
+<div class="desktop" id="desktop">
+  <div class="icon" ondblclick="openApp('notepad')" onclick="selectIcon(this)">
+    <div class="icon-img">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <rect x="6" y="3" width="24" height="32" rx="2" fill="#fff" stroke="#ccc" stroke-width="1"/>
+        <rect x="6" y="3" width="24" height="7" rx="2" fill="#0078d7"/>
+        <line x1="10" y1="16" x2="26" y2="16" stroke="#aaa" stroke-width="1.5"/>
+        <line x1="10" y1="21" x2="26" y2="21" stroke="#aaa" stroke-width="1.5"/>
+        <line x1="10" y1="26" x2="20" y2="26" stroke="#aaa" stroke-width="1.5"/>
+        <rect x="13" y="1" width="10" height="5" rx="1" fill="#555"/>
+      </svg>
+    </div>
+    <span class="icon-label">Notepad</span>
+  </div>
+
+  <div class="icon" ondblclick="openApp('filemanager')" onclick="selectIcon(this)">
+    <div class="icon-img">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <rect x="4" y="12" width="32" height="22" rx="2" fill="#ffb300"/>
+        <path d="M4 12 Q4 10 6 10 L16 10 L18 13 H4 Z" fill="#ffa000"/>
+        <rect x="4" y="14" width="32" height="2" fill="#e65100" opacity="0.3"/>
+        <line x1="10" y1="21" x2="30" y2="21" stroke="#fff" stroke-width="1.2" opacity="0.6"/>
+        <line x1="10" y1="26" x2="26" y2="26" stroke="#fff" stroke-width="1.2" opacity="0.6"/>
+      </svg>
+    </div>
+    <span class="icon-label">File Manager</span>
+  </div>
+
+  <div class="icon" ondblclick="openApp('calculator')" onclick="selectIcon(this)">
+    <div class="icon-img">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <rect x="7" y="4" width="26" height="34" rx="3" fill="#444"/>
+        <rect x="10" y="7" width="20" height="9" rx="2" fill="#2d2d2d"/>
+        <text x="28" y="14.5" text-anchor="end" font-size="8" fill="#fff" font-family="monospace">0</text>
+        <rect x="10" y="20" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="16" y="20" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="22" y="20" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="28" y="20" width="4" height="4" rx="1" fill="#0078d7"/>
+        <rect x="10" y="26" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="16" y="26" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="22" y="26" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="28" y="26" width="4" height="4" rx="1" fill="#0078d7"/>
+        <rect x="10" y="32" width="10" height="4" rx="1" fill="#666"/>
+        <rect x="22" y="32" width="4" height="4" rx="1" fill="#666"/>
+        <rect x="28" y="32" width="4" height="4" rx="1" fill="#0078d7"/>
+      </svg>
+    </div>
+    <span class="icon-label">Calculator</span>
+  </div>
+
+  <div class="icon" ondblclick="openApp('recyclebin')" onclick="selectIcon(this)">
+    <div class="icon-img">
+      <svg width="40" height="40" viewBox="0 0 40 40">
+        <polygon points="20,6 28,13 28,35 12,35 12,13" fill="#b0bec5"/>
+        <polygon points="12,13 28,13 26,11 14,11" fill="#90a4ae"/>
+        <rect x="16" y="7" width="8" height="4" rx="1" fill="#78909c"/>
+        <line x1="16" y1="16" x2="16" y2="31" stroke="#607d8b" stroke-width="1.5"/>
+        <line x1="20" y1="16" x2="20" y2="31" stroke="#607d8b" stroke-width="1.5"/>
+        <line x1="24" y1="16" x2="24" y2="31" stroke="#607d8b" stroke-width="1.5"/>
+        <rect x="8" y="12" width="24" height="2" rx="1" fill="#607d8b"/>
+      </svg>
+    </div>
+    <span class="icon-label">Recycle Bin</span>
+  </div>
+</div>
+
+<!-- WINDOWS CONTAINER -->
+<div id="windows-container"></div>
+
+<!-- TASKBAR -->
+<div class="taskbar">
+  <div class="start-btn" id="start-btn" onclick="toggleStart()">
+    <svg width="20" height="20" viewBox="0 0 20 20">
+      <rect x="1" y="1" width="8.5" height="8.5" fill="#f44336"/>
+      <rect x="10.5" y="1" width="8.5" height="8.5" fill="#4caf50"/>
+      <rect x="1" y="10.5" width="8.5" height="8.5" fill="#2196f3"/>
+      <rect x="10.5" y="10.5" width="8.5" height="8.5" fill="#ffeb3b"/>
+    </svg>
+  </div>
+
+  <div class="taskbar-apps" id="taskbar-apps">
+    <div class="taskbar-btn" id="tb-notepad" onclick="toggleApp('notepad')" title="Notepad">
+      <svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y=".5" width="9" height="12" rx="1" fill="#fff" stroke="#aaa" stroke-width=".7"/><rect x="1" y=".5" width="9" height="3" rx="1" fill="#0078d7"/></svg>
+      Notepad
+    </div>
+    <div class="taskbar-btn" id="tb-settings" onclick="toggleApp('settings')" title="Settings">
+      <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+      Settings
+    </div>
+    <div class="taskbar-btn" id="tb-calculator" onclick="toggleApp('calculator')" title="Calculator">
+      <svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="10" height="13" rx="1.5" fill="#444"/><rect x="3.5" y="2.5" width="7" height="3.5" rx=".8" fill="#2d2d2d"/></svg>
+      Calculator
+    </div>
+  </div>
+
+  <div class="taskbar-clock">
+    <div id="time">00:00</div>
+    <div id="date">Jan 1</div>
+  </div>
+</div>
+
+<!-- START MENU -->
+<div class="start-menu" id="start-menu">
+  <div class="start-menu-header">
+    <div class="user">&#128100; User</div>
+    <div class="sub">Windows Desktop</div>
+  </div>
+  <div class="start-menu-items">
+    <div class="start-item" onclick="openApp('notepad');closeStart()">&#128196; Notepad</div>
+    <div class="start-item" onclick="openApp('filemanager');closeStart()">&#128193; File Manager</div>
+    <div class="start-item" onclick="openApp('calculator');closeStart()">&#129518; Calculator</div>
+    <div class="start-item" onclick="openApp('recyclebin');closeStart()">&#128465; Recycle Bin</div>
+    <div class="start-item" onclick="openApp('settings');closeStart()">&#9881; Settings</div>
+  </div>
+  <div class="start-menu-footer">
+    <div class="start-item" style="color:#e57373" onclick="closeStart()">&#x2192; Sign Out</div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="ctx-menu" id="ctx-menu">
+  <div class="ctx-item" onclick="closeCtx()">View</div>
+  <div class="ctx-item" onclick="closeCtx()">Sort by</div>
+  <div class="ctx-item" onclick="closeCtx()">Refresh</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="closeCtx()">New folder</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="openApp('settings');closeCtx()">Personalize</div>
+</div>
+
+<script>
+const openWindows = {};
+let zTop = 10;
+let calcCurrent='0', calcPrev='', calcOptr='';
+
+// Clock
+function updateClock(){
+  const now = new Date();
+  document.getElementById('time').textContent = now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('date').textContent = now.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+updateClock(); setInterval(updateClock,1000);
+
+// Icon selection
+function selectIcon(el){
+  document.querySelectorAll('.icon').forEach(i=>i.classList.remove('selected'));
+  el.classList.add('selected');
+}
+document.getElementById('desktop').addEventListener('click',e=>{
+  if(!e.target.closest('.icon')) document.querySelectorAll('.icon').forEach(i=>i.classList.remove('selected'));
+});
+
+// Context menu
+document.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const m=document.getElementById('ctx-menu');
+  m.style.left=Math.min(e.clientX,window.innerWidth-170)+'px';
+  m.style.top=Math.min(e.clientY,window.innerHeight-180)+'px';
+  m.classList.add('open');
+});
+document.addEventListener('click',()=>closeCtx());
+function closeCtx(){ document.getElementById('ctx-menu').classList.remove('open'); }
+
+// Start menu
+function toggleStart(){
+  const m=document.getElementById('start-menu'), b=document.getElementById('start-btn');
+  const open=m.classList.toggle('open'); b.classList.toggle('active',open);
+}
+function closeStart(){
+  document.getElementById('start-menu').classList.remove('open');
+  document.getElementById('start-btn').classList.remove('active');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#start-menu')&&!e.target.closest('#start-btn')) closeStart();
+});
+
+// App definitions
+const appDefs = {
+  notepad:    {title:'Notepad',     w:500,h:360},
+  filemanager:{title:'File Manager',w:600,h:400},
+  calculator: {title:'Calculator',  w:260,h:380},
+  recyclebin: {title:'Recycle Bin', w:500,h:340},
+  settings:   {title:'Settings',    w:560,h:400},
+};
+
+function openApp(id){
+  closeStart();
+  if(openWindows[id]){
+    openWindows[id].classList.remove('minimized');
+    bringToFront(openWindows[id]); return;
+  }
+  const def=appDefs[id];
+  const win=document.createElement('div');
+  win.className='win-container'; win.id='win-'+id;
+  win.style.cssText=`width:${def.w}px;height:${def.h}px;left:${80+Object.keys(openWindows).length*24}px;top:${60+Object.keys(openWindows).length*20}px`;
+  win.innerHTML=buildTitlebar(id,def.title)+`<div class="win-body">${buildContent(id)}</div>`;
+  document.getElementById('windows-container').appendChild(win);
+  openWindows[id]=win;
+  bringToFront(win);
+  updateTaskbarBtn(id,true);
+  win.addEventListener('mousedown',()=>bringToFront(win));
+}
+
+function buildTitlebar(id,title){
+  const icons={notepad:'&#128196;',filemanager:'&#128193;',calculator:'&#129518;',recyclebin:'&#128465;',settings:'&#9881;'};
+  return `<div class="win-titlebar" id="tb-drag-${id}">
+    <span style="font-size:12px">${icons[id]||''}</span>
+    <span class="win-title-text">${title}</span>
+    <div class="win-btns">
+      <button class="win-btn" onclick="minimizeApp('${id}')" title="Minimize">&#x2013;</button>
+      <button class="win-btn close" onclick="closeApp('${id}')" title="Close">&#x2715;</button>
+    </div>
+  </div>`;
+}
+
+function buildContent(id){
+  if(id==='notepad') return buildNotepad();
+  if(id==='filemanager') return buildFileManager();
+  if(id==='calculator') return buildCalculator();
+  if(id==='recyclebin') return buildRecycleBin();
+  if(id==='settings') return buildSettings();
+  return '';
+}
+
+function closeApp(id){
+  const w=document.getElementById('win-'+id);
+  if(w){w.remove();delete openWindows[id];}
+  updateTaskbarBtn(id,false);
+}
+function minimizeApp(id){
+  if(openWindows[id]) openWindows[id].classList.add('minimized');
+  updateTaskbarBtn(id,false);
+}
+function toggleApp(id){
+  if(!openWindows[id]){openApp(id);return;}
+  const w=openWindows[id];
+  if(w.classList.contains('minimized')){w.classList.remove('minimized');bringToFront(w);updateTaskbarBtn(id,true);}
+  else{w.classList.add('minimized');updateTaskbarBtn(id,false);}
+}
+function bringToFront(win){ zTop++;win.style.zIndex=zTop; }
+function updateTaskbarBtn(id,active){
+  const b=document.getElementById('tb-'+id);
+  if(b) b.classList.toggle('active',active);
+}
+
+// Drag
+let drag={win:null,ox:0,oy:0};
+document.addEventListener('mousedown',e=>{
+  const tb=e.target.closest('[id^="tb-drag-"]');
+  if(!tb||e.target.closest('.win-btns')) return;
+  const id=tb.id.replace('tb-drag-','');
+  const win=document.getElementById('win-'+id);
+  if(!win) return;
+  drag={win,ox:e.clientX-win.offsetLeft,oy:e.clientY-win.offsetTop};
+  bringToFront(win);
+});
+document.addEventListener('mousemove',e=>{
+  if(!drag.win) return;
+  let nx=e.clientX-drag.ox, ny=e.clientY-drag.oy;
+  nx=Math.max(0,Math.min(nx,window.innerWidth-60));
+  ny=Math.max(0,Math.min(ny,window.innerHeight-70));
+  drag.win.style.left=nx+'px'; drag.win.style.top=ny+'px';
+});
+document.addEventListener('mouseup',()=>{drag.win=null;});
+
+// ---- CONTENT BUILDERS ----
+function buildNotepad(){
+  return `<div style="display:flex;flex-direction:column;height:100%">
+    <div class="notepad-menu">
+      <button>File</button><button>Edit</button><button>Format</button><button>View</button>
+    </div>
+    <textarea class="notepad-textarea" style="flex:1" placeholder="Start typing...">Welcome to Notepad!
+
+Type anything here...
+</textarea>
+  </div>`;
+}
+
+function buildFileManager(){
+  const folders=['Desktop','Documents','Downloads','Music','Pictures','Videos'];
+  const files=[{n:'Resume.docx',i:'&#128196;'},{n:'Photo.png',i:'&#128247;'},{n:'Music.mp3',i:'&#127925;'},{n:'Project.zip',i:'&#128230;'},{n:'Notes.txt',i:'&#128203;'},{n:'Budget.xlsx',i:'&#128202;'},{n:'Video.mp4',i:'&#127916;'},{n:'Backup.bak',i:'&#128190;'}];
+  return `<div style="display:flex;flex-direction:column;height:100%">
+    <div class="fm-addr">
+      <span style="cursor:pointer;font-size:14px">&#9664;</span>
+      <span style="cursor:pointer;font-size:14px">&#9654;</span>
+      <input class="fm-addr-bar" value="C:\\Users\\User\\Documents"/>
+    </div>
+    <div class="fm-toolbar"><button>New folder</button><button>Upload</button><button>Sort</button></div>
+    <div class="fm-content">
+      <div class="fm-sidebar">
+        ${folders.map((f,i)=>`<div class="fm-sidebar-item${i===2?' active':''}" onclick="this.parentElement.querySelectorAll('.fm-sidebar-item').forEach(x=>x.classList.remove('active'));this.classList.add('active')">&#128193; ${f}</div>`).join('')}
+      </div>
+      <div class="fm-files">
+        ${files.map(f=>`<div class="fm-file"><span style="font-size:28px">${f.i}</span><span>${f.n}</span></div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildCalculator(){
+  return `<div class="calc-body">
+    <div class="calc-display">
+      <span class="small" id="calc-expr"></span>
+      <span id="calc-disp">0</span>
+    </div>
+    <div class="calc-grid">
+      <button class="calc-btn clr" onclick="calcOp('C')">C</button>
+      <button class="calc-btn op"  onclick="calcOp('+/-')">&#xB1;</button>
+      <button class="calc-btn op"  onclick="calcOp('%')">%</button>
+      <button class="calc-btn op"  onclick="calcOp('/')">&#xF7;</button>
+      <button class="calc-btn num" onclick="calcOp('7')">7</button>
+      <button class="calc-btn num" onclick="calcOp('8')">8</button>
+      <button class="calc-btn num" onclick="calcOp('9')">9</button>
+      <button class="calc-btn op"  onclick="calcOp('*')">&#xD7;</button>
+      <button class="calc-btn num" onclick="calcOp('4')">4</button>
+      <button class="calc-btn num" onclick="calcOp('5')">5</button>
+      <button class="calc-btn num" onclick="calcOp('6')">6</button>
+      <button class="calc-btn op"  onclick="calcOp('-')">&#x2212;</button>
+      <button class="calc-btn num" onclick="calcOp('1')">1</button>
+      <button class="calc-btn num" onclick="calcOp('2')">2</button>
+      <button class="calc-btn num" onclick="calcOp('3')">3</button>
+      <button class="calc-btn op"  onclick="calcOp('+')">+</button>
+      <button class="calc-btn num span2" onclick="calcOp('0')">0</button>
+      <button class="calc-btn num" onclick="calcOp('.')">.</button>
+      <button class="calc-btn eq"  onclick="calcOp('=')">=</button>
+    </div>
+  </div>`;
+}
+
+function buildRecycleBin(){
+  return `<div style="display:flex;flex-direction:column;height:100%">
+    <div class="rb-toolbar">
+      <button onclick="emptyBin()">Empty Recycle Bin</button>
+      <button>Restore all items</button>
+    </div>
+    <div class="rb-list" id="rb-list">
+      <div class="rb-header"><span>Name</span><span>Date deleted</span><span>Size</span></div>
+      <div class="rb-item"><div class="rb-item-name">&#128465; old_report.docx</div><span>3/20/2026</span><span>48 KB</span></div>
+      <div class="rb-item"><div class="rb-item-name">&#128465; temp_photo.png</div><span>3/22/2026</span><span>2.1 MB</span></div>
+      <div class="rb-item"><div class="rb-item-name">&#128465; unused_script.py</div><span>3/25/2026</span><span>12 KB</span></div>
+    </div>
+  </div>`;
+}
+
+function buildSettings(){
+  const pages={
+    display:`<div class="settings-title">Display</div><div class="settings-section"><div class="settings-row"><span>Night mode</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div><div class="settings-row"><span>Dark theme</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="settings-row"><span>Resolution</span><span style="color:#888;font-size:12px">1920x1080</span></div></div>`,
+    sound:`<div class="settings-title">Sound</div><div class="settings-section"><div class="settings-row"><span>System sounds</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="settings-row"><span>Volume</span><input type="range" min="0" max="100" value="70" style="width:100px"></div></div>`,
+    wifi:`<div class="settings-title">Wi-Fi</div><div class="settings-section"><div class="settings-row"><span>Wi-Fi</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div><div class="settings-row"><span>Network</span><span style="color:#0078d7;font-size:12px">HomeNetwork</span></div></div>`,
+    account:`<div class="settings-title">Account</div><div class="settings-section"><div class="settings-row"><span style="font-size:20px">&#128100;</span><div><div style="font-weight:600">User</div><div style="font-size:11px;color:#888">user@windows.local</div></div></div></div>`,
+    about:`<div class="settings-title">About</div><div class="settings-section"><div class="settings-row"><span>OS</span><span style="color:#888;font-size:12px">Windows Desktop</span></div><div class="settings-row"><span>Version</span><span style="color:#888;font-size:12px">1.0.0</span></div></div>`
+  };
+  return `<div class="settings-body">
+    <div class="settings-nav" id="snav">
+      <div class="settings-nav-item active" onclick="setPage(this,'display',${JSON.stringify(pages).replace(/'/g,"\\'")})"">&#x1F5A5; Display</div>
+      <div class="settings-nav-item" onclick="setPage(this,'sound',${JSON.stringify(pages).replace(/'/g,"\\'")})">&#x1F50A; Sound</div>
+      <div class="settings-nav-item" onclick="setPage(this,'wifi',${JSON.stringify(pages).replace(/'/g,"\\'")})">&#x1F4F6; Wi-Fi</div>
+      <div class="settings-nav-item" onclick="setPage(this,'account',${JSON.stringify(pages).replace(/'/g,"\\'")})">&#x1F464; Account</div>
+      <div class="settings-nav-item" onclick="setPage(this,'about',${JSON.stringify(pages).replace(/'/g,"\\'")})">&#x2139; About</div>
+    </div>
+    <div class="settings-content" id="scontent-placeholder">${pages.display}</div>
+  </div>`;
+}
+
+function setPage(el, page, pages){
+  el.parentElement.querySelectorAll('.settings-nav-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  const c=el.closest('.settings-body').querySelector('[id^="scontent"]');
+  if(c&&pages[page]) c.innerHTML=pages[page];
+}
+
+// Calculator logic
+function calcOp(v){
+  const disp=document.getElementById('calc-disp');
+  const expr=document.getElementById('calc-expr');
+  if(!disp) return;
+  if(v==='C'){calcCurrent='0';calcPrev='';calcOptr='';if(expr)expr.textContent='';}
+  else if(v==='='){
+    if(calcOptr&&calcPrev!==''){
+      try{let r=eval(calcPrev+calcOptr+calcCurrent);calcCurrent=String(parseFloat(r.toFixed(10)));}catch(e){calcCurrent='Error';}
+      if(expr)expr.textContent='';calcPrev='';calcOptr='';
+    }
+  } else if(['+','-','*','/'].includes(v)){
+    calcPrev=calcCurrent;calcOptr=v;calcCurrent='0';
+    if(expr)expr.textContent=calcPrev+' '+({'+':'+','-':'−','*':'×','/':'÷'}[v]);
+  } else if(v==='%'){calcCurrent=String(parseFloat(calcCurrent)/100);}
+  else if(v==='+/-'){calcCurrent=String(-parseFloat(calcCurrent));}
+  else if(v==='.'){if(!calcCurrent.includes('.'))calcCurrent+='.';}
+  else{calcCurrent=(calcCurrent==='0')?v:calcCurrent+v;}
+  if(disp) disp.textContent=calcCurrent.length>12?parseFloat(calcCurrent).toExponential(4):calcCurrent;
+}
+
+function emptyBin(){
+  document.getElementById('rb-list').innerHTML=`<div class="rb-empty-msg">&#128465; Recycle Bin is empty</div>`;
+}
+</script>
+</body>
+</html>
